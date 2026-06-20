@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlowFinance — Smart Expense Tracker</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+  <!-- html2pdf -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR NAV
+     ============================================================ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon"><i class="fa-solid fa-chart-pie"></i></div>
+    <span class="brand-name">FlowFinance</span>
+  </div>
+
+  <nav class="sidebar-nav">
+    <button class="nav-item active" data-tab="dashboard">
+      <i class="fa-solid fa-gauge-high"></i><span>Dashboard</span>
+    </button>
+    <button class="nav-item" data-tab="expenses">
+      <i class="fa-solid fa-receipt"></i><span>Expenses</span>
+    </button>
+    <button class="nav-item" data-tab="analytics">
+      <i class="fa-solid fa-chart-line"></i><span>Analytics</span>
+    </button>
+    <button class="nav-item" data-tab="budget">
+      <i class="fa-solid fa-wallet"></i><span>Budget</span>
+    </button>
+    <button class="nav-item" data-tab="goals">
+      <i class="fa-solid fa-bullseye"></i><span>Goals</span>
+    </button>
+    <button class="nav-item" data-tab="calendar">
+      <i class="fa-solid fa-calendar-days"></i><span>Calendar</span>
+    </button>
+    <button class="nav-item" data-tab="insights">
+      <i class="fa-solid fa-lightbulb"></i><span>Insights</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+      <i class="fa-solid fa-moon" id="themeIcon"></i>
+      <span id="themeLabel">Dark Mode</span>
+    </button>
+  </div>
+</aside>
+
+<!-- Mobile top bar -->
+<header class="mobile-topbar">
+  <button class="hamburger" id="hamburger"><i class="fa-solid fa-bars"></i></button>
+  <span class="brand-name-mobile">FlowFinance</span>
+  <button class="theme-toggle-mobile" id="themeToggleMobile"><i class="fa-solid fa-moon" id="themeIconMobile"></i></button>
+</header>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- ============================================================
+     MAIN CONTENT
+     ============================================================ -->
+<main class="main-content" id="mainContent">
+
+  <!-- ==================== DASHBOARD TAB ==================== -->
+  <section class="tab-pane active" id="tab-dashboard">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Good morning 👋</h1>
+        <p class="page-subtitle" id="currentDateDisplay"></p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" id="openAddExpenseBtn">
+          <i class="fa-solid fa-plus"></i> Add Expense
+        </button>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stats-grid">
+      <div class="stat-card card-total-budget">
+        <div class="stat-icon"><i class="fa-solid fa-piggy-bank"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">Monthly Budget</span>
+          <span class="stat-value" id="statBudget">₹0</span>
+          <span class="stat-trend neutral"><i class="fa-solid fa-minus"></i> Set your budget</span>
+        </div>
+      </div>
+      <div class="stat-card card-spent">
+        <div class="stat-icon"><i class="fa-solid fa-credit-card"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">Total Spent</span>
+          <span class="stat-value" id="statSpent">₹0</span>
+          <span class="stat-trend" id="statSpentTrend"><i class="fa-solid fa-arrow-trend-up"></i> This month</span>
+        </div>
+      </div>
+      <div class="stat-card card-remaining">
+        <div class="stat-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">Remaining</span>
+          <span class="stat-value" id="statRemaining">₹0</span>
+          <span class="stat-trend" id="statRemainingTrend"><i class="fa-solid fa-circle-check"></i> On track</span>
+        </div>
+      </div>
+      <div class="stat-card card-savings">
+        <div class="stat-icon"><i class="fa-solid fa-coins"></i></div>
+        <div class="stat-info">
+          <span class="stat-label">Saved This Month</span>
+          <span class="stat-value" id="statSavings">₹0</span>
+          <span class="stat-trend positive"><i class="fa-solid fa-arrow-up"></i> Keep going!</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Expenses + Mini Chart -->
+    <div class="dashboard-grid">
+      <div class="glass-card recent-expenses-card">
+        <div class="card-header">
+          <h2 class="card-title">Recent Expenses</h2>
+          <button class="btn btn-ghost" data-tab-link="expenses">View All</button>
+        </div>
+        <div id="recentExpensesList" class="recent-expenses-list">
+          <div class="empty-state">
+            <i class="fa-solid fa-receipt"></i>
+            <p>No expenses yet. Start tracking!</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card mini-chart-card">
+        <div class="card-header">
+          <h2 class="card-title">Spending Breakdown</h2>
+        </div>
+        <div class="mini-chart-wrap">
+          <canvas id="miniDoughnutChart"></canvas>
+          <div class="chart-center-label">
+            <span id="miniChartTotal">₹0</span>
+            <small>Total</small>
+          </div>
+        </div>
+        <div id="miniLegend" class="mini-legend"></div>
+      </div>
+    </div>
+
+    <!-- Month Comparison -->
+    <div class="glass-card month-comparison-card">
+      <div class="card-header">
+        <h2 class="card-title">Month Comparison</h2>
+        <span class="badge">vs Last Month</span>
+      </div>
+      <div class="comparison-grid" id="comparisonGrid">
+        <div class="comparison-item">
+          <span class="comp-label">Current Month</span>
+          <span class="comp-value" id="compCurrent">₹0</span>
+        </div>
+        <div class="comparison-divider">
+          <div class="comp-change-badge" id="compChangeBadge">—</div>
+        </div>
+        <div class="comparison-item">
+          <span class="comp-label">Previous Month</span>
+          <span class="comp-value" id="compPrev">₹0</span>
+        </div>
+      </div>
+      <div id="compCategoryGrid" class="comp-category-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== EXPENSES TAB ==================== -->
+  <section class="tab-pane" id="tab-expenses">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Expenses</h1>
+        <p class="page-subtitle">All your spending in one place</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-outline" id="exportCsvBtn"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+        <button class="btn btn-outline" id="exportPdfBtn"><i class="fa-solid fa-file-pdf"></i> Export PDF</button>
+        <button class="btn btn-primary" id="openAddExpenseBtn2"><i class="fa-solid fa-plus"></i> Add Expense</button>
+      </div>
+    </div>
+
+    <!-- Search & Filter bar -->
+    <div class="glass-card filter-bar">
+      <div class="search-wrap">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="text" id="searchInput" placeholder="Search expenses…" class="search-input" />
+      </div>
+      <select id="filterCategory" class="filter-select">
+        <option value="">All Categories</option>
+        <option value="Food">🍔 Food</option>
+        <option value="Travel">✈️ Travel</option>
+        <option value="Shopping">🛍️ Shopping</option>
+        <option value="Entertainment">🎬 Entertainment</option>
+        <option value="Bills">💡 Bills</option>
+        <option value="Health">🏥 Health</option>
+        <option value="Other">📦 Other</option>
+      </select>
+      <select id="filterSort" class="filter-select">
+        <option value="date-desc">Newest First</option>
+        <option value="date-asc">Oldest First</option>
+        <option value="amount-desc">Highest Amount</option>
+        <option value="amount-asc">Lowest Amount</option>
+      </select>
+      <div class="amount-range-wrap">
+        <input type="number" id="filterMinAmount" placeholder="Min ₹" class="filter-input" />
+        <span>–</span>
+        <input type="number" id="filterMaxAmount" placeholder="Max ₹" class="filter-input" />
+      </div>
+    </div>
+
+    <!-- Expense List -->
+    <div id="expenseListContainer" class="expense-list-container"></div>
+  </section>
+
+  <!-- ==================== ANALYTICS TAB ==================== -->
+  <section class="tab-pane" id="tab-analytics">
+    <div class="page-header">
+      <h1 class="page-title">Analytics</h1>
+      <p class="page-subtitle">Understand where your money goes</p>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="glass-card chart-card">
+        <div class="card-header"><h2 class="card-title">Category Breakdown</h2></div>
+        <div class="chart-container"><canvas id="pieChart"></canvas></div>
+      </div>
+      <div class="glass-card chart-card">
+        <div class="card-header"><h2 class="card-title">Monthly Spending</h2></div>
+        <div class="chart-container"><canvas id="barChart"></canvas></div>
+      </div>
+      <div class="glass-card chart-card chart-card--wide">
+        <div class="card-header"><h2 class="card-title">Expense Trend</h2></div>
+        <div class="chart-container"><canvas id="lineChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== BUDGET TAB ==================== -->
+  <section class="tab-pane" id="tab-budget">
+    <div class="page-header">
+      <h1 class="page-title">Budget Tracker</h1>
+      <p class="page-subtitle">Stay on top of your monthly finances</p>
+    </div>
+
+    <div class="budget-layout">
+      <div class="glass-card budget-form-card">
+        <div class="card-header"><h2 class="card-title">Set Budget</h2></div>
+        <div class="form-group">
+          <label class="form-label"><i class="fa-solid fa-briefcase"></i> Monthly Income</label>
+          <div class="input-wrap">
+            <span class="input-prefix">₹</span>
+            <input type="number" id="incomeInput" class="form-input" placeholder="0" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label"><i class="fa-solid fa-wallet"></i> Monthly Budget Limit</label>
+          <div class="input-wrap">
+            <span class="input-prefix">₹</span>
+            <input type="number" id="budgetInput" class="form-input" placeholder="0" />
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" id="saveBudgetBtn">
+          <i class="fa-solid fa-floppy-disk"></i> Save Budget
+        </button>
+      </div>
+
+      <div class="glass-card budget-overview-card">
+        <div class="card-header"><h2 class="card-title">This Month's Overview</h2></div>
+        <div class="budget-stats">
+          <div class="budget-stat">
+            <span class="bstat-label">Income</span>
+            <span class="bstat-value" id="budgetIncome">₹0</span>
+          </div>
+          <div class="budget-stat">
+            <span class="bstat-label">Budget Limit</span>
+            <span class="bstat-value" id="budgetLimit">₹0</span>
+          </div>
+          <div class="budget-stat">
+            <span class="bstat-label">Spent</span>
+            <span class="bstat-value danger" id="budgetSpent">₹0</span>
+          </div>
+          <div class="budget-stat">
+            <span class="bstat-label">Remaining</span>
+            <span class="bstat-value success" id="budgetRemaining">₹0</span>
+          </div>
+        </div>
+        <div class="progress-section">
+          <div class="progress-header">
+            <span>Budget Used</span>
+            <span id="budgetPct">0%</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="budgetProgressBar"></div>
+          </div>
+        </div>
+
+        <!-- Per-category budgets -->
+        <div class="category-budgets" id="categoryBudgets"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== GOALS TAB ==================== -->
+  <section class="tab-pane" id="tab-goals">
+    <div class="page-header">
+      <h1 class="page-title">Savings Goals</h1>
+      <p class="page-subtitle">Set targets and crush them</p>
+    </div>
+
+    <div class="glass-card goal-form-card">
+      <div class="card-header"><h2 class="card-title">Add New Goal</h2></div>
+      <div class="goal-form-grid">
+        <div class="form-group">
+          <label class="form-label">Goal Name</label>
+          <input type="text" id="goalName" class="form-input" placeholder="e.g. New Laptop" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Amount</label>
+          <div class="input-wrap"><span class="input-prefix">₹</span>
+            <input type="number" id="goalTarget" class="form-input" placeholder="0" /></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Already Saved</label>
+          <div class="input-wrap"><span class="input-prefix">₹</span>
+            <input type="number" id="goalSaved" class="form-input" placeholder="0" /></div>
+        </div>
+        <button class="btn btn-primary" id="addGoalBtn"><i class="fa-solid fa-plus"></i> Add Goal</button>
+      </div>
+    </div>
+
+    <div class="goals-grid" id="goalsGrid">
+      <div class="empty-state"><i class="fa-solid fa-bullseye"></i><p>No goals yet. Add your first savings goal!</p></div>
+    </div>
+  </section>
+
+  <!-- ==================== CALENDAR TAB ==================== -->
+  <section class="tab-pane" id="tab-calendar">
+    <div class="page-header">
+      <h1 class="page-title">Calendar</h1>
+      <p class="page-subtitle">Track your spending by day</p>
+    </div>
+
+    <div class="calendar-layout">
+      <div class="glass-card calendar-card">
+        <div class="calendar-nav">
+          <button class="btn btn-ghost cal-nav-btn" id="calPrev"><i class="fa-solid fa-chevron-left"></i></button>
+          <h2 class="cal-month-label" id="calMonthLabel"></h2>
+          <button class="btn btn-ghost cal-nav-btn" id="calNext"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+        <div class="calendar-weekdays">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+      </div>
+
+      <div class="glass-card cal-detail-card" id="calDetailCard">
+        <div class="card-header">
+          <h2 class="card-title" id="calDetailTitle">Select a date</h2>
+        </div>
+        <div id="calDetailList" class="cal-detail-list">
+          <div class="empty-state"><i class="fa-solid fa-calendar-xmark"></i><p>Click a date to view expenses</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== INSIGHTS TAB ==================== -->
+  <section class="tab-pane" id="tab-insights">
+    <div class="page-header">
+      <h1 class="page-title">Smart Insights</h1>
+      <p class="page-subtitle">AI-powered spending analysis</p>
+    </div>
+    <div class="insights-grid" id="insightsGrid">
+      <div class="empty-state"><i class="fa-solid fa-lightbulb"></i><p>Add some expenses to unlock insights.</p></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============================================================
+     ADD / EDIT EXPENSE MODAL
+     ============================================================ -->
+<div class="modal-overlay" id="expenseModal">
+  <div class="modal glass-card" id="expenseModalInner">
+    <div class="modal-header">
+      <h2 id="modalTitle">Add Expense</h2>
+      <button class="modal-close" id="closeModalBtn"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Voice button -->
+      <button class="voice-btn" id="voiceBtn" title="Voice input">
+        <i class="fa-solid fa-microphone" id="voiceIcon"></i>
+        <span id="voiceBtnLabel">Voice Input</span>
+        <div class="voice-ripple" id="voiceRipple"></div>
+      </button>
+
+      <div class="form-group">
+        <label class="form-label">Expense Title <span class="required">*</span></label>
+        <input type="text" id="expTitle" class="form-input" placeholder="e.g. Lunch at café" />
+        <span class="error-msg" id="errTitle"></span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Amount (₹) <span class="required">*</span></label>
+          <div class="input-wrap">
+            <span class="input-prefix">₹</span>
+            <input type="number" id="expAmount" class="form-input" placeholder="0" />
+          </div>
+          <span class="error-msg" id="errAmount"></span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Date <span class="required">*</span></label>
+          <input type="date" id="expDate" class="form-input" />
+          <span class="error-msg" id="errDate"></span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Category <span class="required">*</span></label>
+        <div class="category-picker" id="categoryPicker">
+          <button type="button" class="cat-btn" data-cat="Food">🍔 Food</button>
+          <button type="button" class="cat-btn" data-cat="Travel">✈️ Travel</button>
+          <button type="button" class="cat-btn" data-cat="Shopping">🛍️ Shopping</button>
+          <button type="button" class="cat-btn" data-cat="Entertainment">🎬 Entertainment</button>
+          <button type="button" class="cat-btn" data-cat="Bills">💡 Bills</button>
+          <button type="button" class="cat-btn" data-cat="Health">🏥 Health</button>
+          <button type="button" class="cat-btn" data-cat="Other">📦 Other</button>
+        </div>
+        <span class="error-msg" id="errCategory"></span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notes <span class="optional">(optional)</span></label>
+        <textarea id="expNotes" class="form-input form-textarea" placeholder="Any additional details…"></textarea>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="cancelModalBtn">Cancel</button>
+      <button class="btn btn-primary" id="saveExpenseBtn">
+        <i class="fa-solid fa-floppy-disk"></i> Save Expense
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
